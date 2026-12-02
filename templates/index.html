@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>COVID-19 Historical Data Explorer (04-21-2020)</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+    <main class="container">
+        <header class="header">
+            <h1>COVID-19 Historical Data Explorer</h1>
+            <p class="subtitle">Archived Snapshot &bull; April 21, 2020 ({{ total_countries }} Countries &amp; Territories)</p>
+        </header>
+
+        <!-- Global Summary Banner -->
+        <section class="card global-card">
+            <h2>Global Snapshot (04-21-2020)</h2>
+            <div class="stats-grid">
+                <div class="stat">
+                    <span class="label">Total Confirmed</span>
+                    <span class="value">{{ "{:,}".format(global_stats.TotalConfirmed) }}</span>
+                    <span class="delta">+{{ "{:,}".format(global_stats.NewConfirmed) }} new</span>
+                </div>
+                <div class="stat">
+                    <span class="label">Total Deaths</span>
+                    <span class="value danger">{{ "{:,}".format(global_stats.TotalDeaths) }}</span>
+                    <span class="delta">+{{ "{:,}".format(global_stats.NewDeaths) }} new</span>
+                </div>
+                <div class="stat">
+                    <span class="label">Total Recovered</span>
+                    <span class="value success">{{ "{:,}".format(global_stats.TotalRecovered) }}</span>
+                    <span class="delta">+{{ "{:,}".format(global_stats.NewRecovered) }} new</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Country Code / Name Search Form -->
+        <section class="card search-card">
+            <form method="GET" action="/" class="search-form">
+                <label for="q">Search by 2-letter Country Code (e.g. <strong>US</strong>, <strong>IT</strong>, <strong>AF</strong>) or Country Name:</label>
+                <div class="search-row">
+                    <input
+                        type="text"
+                        id="q"
+                        name="q"
+                        value="{{ query }}"
+                        placeholder="Enter country code or name (e.g. US)..."
+                        autofocus
+                        required
+                    />
+                    <button type="submit">Search</button>
+                    {% if query %}
+                        <a href="/" class="clear-btn">Clear</a>
+                    {% endif %}
+                </div>
+            </form>
+        </section>
+
+        <!-- Error Message -->
+        {% if error %}
+            <section class="card error-card">
+                <p>{{ error }}</p>
+            </section>
+        {% endif %}
+
+        <!-- Multiple Partial Matches -->
+        {% if matches %}
+            <section class="card">
+                <h3>Multiple Matches Found ({{ matches|length }})</h3>
+                <div class="chips">
+                    {% for m in matches %}
+                        <a href="/?q={{ m.CountryCode }}" class="chip">
+                            <strong>{{ m.CountryCode }}</strong> &mdash; {{ m.Country }}
+                        </a>
+                    {% endfor %}
+                </div>
+            </section>
+        {% endif %}
+
+        <!-- Selected Country Result -->
+        {% if result %}
+            <section class="card result-card">
+                <div class="result-header">
+                    <h2>{{ result.Country }}</h2>
+                    <span class="badge">{{ result.CountryCode }}</span>
+                </div>
+                <p class="timestamp">Recorded: {{ result.Date }}</p>
+                <div class="stats-grid">
+                    <div class="stat">
+                        <span class="label">Total Confirmed</span>
+                        <span class="value">{{ "{:,}".format(result.TotalConfirmed) }}</span>
+                        <span class="delta">+{{ "{:,}".format(result.NewConfirmed) }} new</span>
+                    </div>
+                    <div class="stat">
+                        <span class="label">Total Deaths</span>
+                        <span class="value danger">{{ "{:,}".format(result.TotalDeaths) }}</span>
+                        <span class="delta">+{{ "{:,}".format(result.NewDeaths) }} new</span>
+                    </div>
+                    <div class="stat">
+                        <span class="label">Total Recovered</span>
+                        <span class="value success">{{ "{:,}".format(result.TotalRecovered) }}</span>
+                        <span class="delta">+{{ "{:,}".format(result.NewRecovered) }} new</span>
+                    </div>
+                </div>
+            </section>
+        {% endif %}
+    </main>
+</body>
+</html>
