@@ -50,7 +50,6 @@
                         required
                     />
                     <button type="submit">Search</button>
-                    <a href="/" id="clear-btn" class="clear-btn" style="display: none;">Clear</a>
                 </div>
             </form>
         </section>
@@ -65,7 +64,6 @@
 
         const form = document.getElementById("gateway-search-form");
         const input = document.getElementById("q");
-        const clearBtn = document.getElementById("clear-btn");
         const output = document.getElementById("gateway-output");
 
         function formatNum(n) {
@@ -76,7 +74,6 @@
             const trimmed = query.trim();
             if (!trimmed) return;
 
-            clearBtn.style.display = "inline-block";
             output.innerHTML = `<section class="card"><p>Routing request through API Gateway...</p></section>`;
 
             try {
