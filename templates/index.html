@@ -80,7 +80,7 @@
             output.innerHTML = `<section class="card"><p>Routing request through API Gateway...</p></section>`;
 
             try {
-                const res = await fetch(`${GATEWAY_URL}/v1/covid/${encodedURIComponent(trimmed)}`, {
+                const res = await fetch(`${GATEWAY_URL}/v1/covid/${encodeURIComponent(trimmed)}`, {
                     headers: { "x-api-key": API_KEY }
                 });
                 const envelope = await res.json();
@@ -96,7 +96,7 @@
 
                 if (matches && matches.length > 1) {
                     const chips = matches.map(m =>
-                        `<button type="button" class="chip" onclick="selectCountry('${m.CountryCode}')"><strong>${m.CountryCode}</strong> &mdash; $m{m.Country}</button>`
+                        `<button type="button" class="chip" onclick="selectCountry('${m.CountryCode}')"><strong>${m.CountryCode}</strong> &mdash; ${m.Country}</button>`
                     ).join("");
                     output.innerHTML = `
                         <section class="card">
