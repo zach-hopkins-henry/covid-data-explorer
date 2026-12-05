@@ -1,8 +1,15 @@
+import os
 import json
 from pathlib import Path
-from flask import Flask, render_template, request
+from flask import Flask, render_template, request, abort
 
 app = Flask(__name__)
+GATEWAY_SECRET = os.environ.get("GATEWAY_SECRET", "demo-secret-2026")
+
+@app.before_request
+def enforce_gateway_only():
+    if request.headers.get("X-Gateway-Secret") != GATEWAY_SECRET:
+        abort(403, description="Direct access blocked. Please access this app through apigee-style-gateway.")
 
 # Load coviddata.json once at startup
 DATA_PATH = Path(__file__).parent / "data" / "coviddata.json"
