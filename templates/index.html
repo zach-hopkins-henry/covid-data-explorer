@@ -35,9 +35,9 @@
             </div>
         </section>
 
-        <!-- Country Code / Name Search Form -->
+        <!-- Country Code / Name Search Form (Routed via Apigee-Style Gateway) -->
         <section class="card search-card">
-            <form method="GET" action="/" class="search-form">
+            <form id="gateway-search-form" method="GET" action="/" class="search-form">
                 <label for="q">Search by 2-letter Country Code (e.g. <strong>US</strong>, <strong>IT</strong>, <strong>AF</strong>) or Country Name:</label>
                 <div class="search-row">
                     <input
@@ -50,61 +50,103 @@
                         required
                     />
                     <button type="submit">Search</button>
-                    {% if query %}
-                        <a href="/" class="clear-btn">Clear</a>
-                    {% endif %}
+                    <a href="/" id="clear-btn" class="clear-btn" style="display: none;">Clear</a>
                 </div>
             </form>
         </section>
 
-        <!-- Error Message -->
-        {% if error %}
-            <section class="card error-card">
-                <p>{{ error }}</p>
-            </section>
-        {% endif %}
-
-        <!-- Multiple Partial Matches -->
-        {% if matches %}
-            <section class="card">
-                <h3>Multiple Matches Found ({{ matches|length }})</h3>
-                <div class="chips">
-                    {% for m in matches %}
-                        <a href="/?q={{ m.CountryCode }}" class="chip">
-                            <strong>{{ m.CountryCode }}</strong> &mdash; {{ m.Country }}
-                        </a>
-                    {% endfor %}
-                </div>
-            </section>
-        {% endif %}
-
-        <!-- Selected Country Result -->
-        {% if result %}
-            <section class="card result-card">
-                <div class="result-header">
-                    <h2>{{ result.Country }}</h2>
-                    <span class="badge">{{ result.CountryCode }}</span>
-                </div>
-                <p class="timestamp">Recorded: {{ result.Date }}</p>
-                <div class="stats-grid">
-                    <div class="stat">
-                        <span class="label">Total Confirmed</span>
-                        <span class="value">{{ "{:,}".format(result.TotalConfirmed) }}</span>
-                        <span class="delta">+{{ "{:,}".format(result.NewConfirmed) }} new</span>
-                    </div>
-                    <div class="stat">
-                        <span class="label">Total Deaths</span>
-                        <span class="value danger">{{ "{:,}".format(result.TotalDeaths) }}</span>
-                        <span class="delta">+{{ "{:,}".format(result.NewDeaths) }} new</span>
-                    </div>
-                    <div class="stat">
-                        <span class="label">Total Recovered</span>
-                        <span class="value success">{{ "{:,}".format(result.TotalRecovered) }}</span>
-                        <span class="delta">+{{ "{:,}".format(result.NewRecovered) }} new</span>
-                    </div>
-                </div>
-            </section>
-        {% endif %}
+        <!-- Dynamic Gateway Results Container -->
+        <div id="gateway-output"></div>
     </main>
+
+    <script>
+        const GATEWAY_URL = "https://apigee-style-gateway.onrender.com";
+        const API_KEY = "dev-key-123";
+
+        const form = document.getElementById("gateway-search-form");
+        const input = document.getElementById("q");
+        const clearBtn = document.getElementById("clear-btn");
+        const output = document.getElementById("gateway-output");
+
+        function formatNum(n) {
+            return Number(n || 0).toLocaleString();
+        }
+
+        async function searchViaGateway(query) {
+            const trimmed = query.trim();
+            if (!trimmed) return;
+
+            clearBtn.style.display = "inline-block";
+            output.innerHTML = `<section class="card"><p>Routing request through API Gateway...</p></section>`;
+
+            try {
+                const res = await fetch(`${GATEWAY_URL}/v1/covid/${encodedURIComponent(trimmed)}`, {
+                    headers: { "x-api-key": API_KEY }
+                });
+                const envelope = await res.json();
+
+                if (!res.ok) {
+                    const msg = envelope?.fault?.faultstring || envelope?.data?.error || `Gateway returned HTTP ${res.status}`;
+                    output.innerHTML = `<section class="card error-card"><p>${msg}</p></section>`;
+                    return;
+                }
+
+                const { result, matches } = envelope.data;
+                const traceId = envelope.meta?.correlationId || "N/A";
+
+                if (matches && matches.length > 1) {
+                    const chips = matches.map(m =>
+                        `<button type="button" class="chip" onclick="selectCountry('${m.CountryCode}')"><strong>${m.CountryCode}</strong> &mdash; $m{m.Country}</button>`
+                    ).join("");
+                    output.innerHTML = `
+                        <section class="card">
+                            <h3>Multiple Matches Found (${matches.length})</h3>
+                            <div class="chips">${chips}</div>
+                        </section>`;
+                    return;
+                }
+
+                if (result) {
+                    output.innerHTML = `
+                        <section class="card result-card">
+                            <div class="result-header">
+                                <h2>${result.Country}</h2>
+                                <span class="badge">${result.CountryCode}</span>
+                            </div>
+                            <p class="timestamp">Recorded: ${result.Date} &bull; Gateway Trace ID: <code>${traceId}</code></p>
+                            <div class="stats-grid">
+                                <div class="stat">
+                                    <span class="label">Total Confirmed</span>
+                                    <span class="value">${formatNum(result.TotalConfirmed)}</span>
+                                    <span class="delta">+${formatNum(result.NewConfirmed)} new</span>
+                                </div>
+                                <div class="stat">
+                                    <span class="label">Total Deaths</span>
+                                    <span class="value danger">${formatNum(result.TotalDeaths)}</span>
+                                    <span class="delta">+${formatNum(result.NewDeaths)} new</span>
+                                </div>
+                                <div class="stat">
+                                    <span class="label">Total Recovered</span>
+                                    <span class="value success">${formatNum(result.TotalRecovered)}</span>
+                                    <span class="delta">+${formatNum(result.NewRecovered)} new</span>
+                                </div>
+                            </div>
+                        </section>`;
+                }
+            } catch (err) {
+                output.innerHTML = `<section class="card error-card"><p>Unable to reach API Gateway. Please try again in a moment.</p></section>`;
+            }
+        }
+
+        window.selectCountry = function(code) {
+            input.value = code;
+            searchViaGateway(code);
+        };
+
+        form.addEventListener("submit", (e) => {
+            e.preventDefault();
+            searchViaGateway(input.value);
+        });
+    </script>
 </body>
 </html>
